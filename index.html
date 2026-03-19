@@ -1,1 +1,215 @@
-weno
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Pakar Kerusakan Komputer</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#0f1220;
+      --card:#171a2b;
+      --accent:#c9a86a;
+      --text:#e9ecf1;
+      --muted:#9aa3b2;
+    }
+
+    *{box-sizing:border-box}
+
+    body{
+      margin:0;
+      font-family:'Inter',sans-serif;
+      background:linear-gradient(135deg,#0f1220,#1b1f36);
+      color:var(--text);
+    }
+
+    .container{
+      max-width:1100px;
+      margin:auto;
+      padding:24px;
+    }
+
+    .card{
+      background:var(--card);
+      border-radius:16px;
+      padding:24px;
+      box-shadow:0 10px 30px rgba(0,0,0,0.4);
+    }
+
+    h1{
+      font-family:'Playfair Display',serif;
+      font-size:32px;
+      margin-bottom:8px;
+      color:var(--accent);
+    }
+
+    p{
+      color:var(--muted);
+      margin-bottom:20px;
+    }
+
+    .gejala{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+      gap:12px;
+    }
+
+    label{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      background:#111427;
+      padding:12px;
+      border-radius:10px;
+      cursor:pointer;
+      border:1px solid rgba(255,255,255,0.05);
+      transition:0.2s;
+    }
+
+    label:hover{
+      border-color:var(--accent);
+      transform:translateY(-2px);
+    }
+
+    input{
+      accent-color:var(--accent);
+    }
+
+    button{
+      width:100%;
+      margin-top:20px;
+      padding:14px;
+      border:none;
+      border-radius:12px;
+      font-size:16px;
+      background:linear-gradient(135deg,#c9a86a,#a8843f);
+      color:#000;
+      font-weight:600;
+      cursor:pointer;
+    }
+
+    .btn-reset{
+      background:#2a2f4a;
+      color:#fff;
+    }
+
+    .result{
+      margin-top:20px;
+      padding:18px;
+      border-radius:12px;
+      background:#111427;
+      border:1px solid rgba(201,168,106,0.3);
+      display:none;
+      text-align:center;
+      font-size:18px;
+    }
+
+    @media(max-width:600px){
+      h1{font-size:24px}
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+  <div class="card">
+    <h1>Deteksi Kerusakan Komputer</h1>
+    <p>Pilih gejala yang Anda alami</p>
+
+    <div class="gejala" id="gejalaList"></div>
+
+    <button onclick="diagnosa()">Cek Diagnosa</button>
+    <button class="btn-reset" onclick="resetForm()">Reset</button>
+
+    <div class="result" id="hasil"></div>
+  </div>
+</div>
+
+<script>
+const gejala = [
+  "B1 - Tidak ada gambar tertampil di monitor",
+  "B2 - Terdapat garis horisontal/vertikal ditengah monitor",
+  "B3 - Tidak ada tampilan awal BIOS",
+  "B4 - Muncul pesan error pada BIOS",
+  "B5 - Alarm BIOS berbunyi",
+  "B6 - Terdengar suara aneh pada HDD",
+  "B7 - Sering hang/crash saat menjalankan aplikasi",
+  "B8 - Selalu scandisk saat booting",
+  "B9 - Error saat menjalankan game/aplikasi grafis",
+  "B10 - Device driver tidak terdeteksi",
+  "B11 - OS restart otomatis",
+  "B12 - Blue screen",
+  "B13 - Tidak ada suara",
+  "B14 - Error aplikasi audio",
+  "B15 - Error saat OS load",
+  "B16 - Tidak ada tanda perangkat bekerja",
+  "B17 - Sering mati tiba-tiba",
+  "B18 - Kekurangan virtual memory",
+  "B19 - Lambat",
+  "B20 - Grafik berat",
+  "B21 - Device tidak terdeteksi BIOS",
+  "B22 - Deteksi BIOS salah",
+  "B23 - Sebagian perangkat bekerja",
+  "B24 - Keyboard error",
+  "B25 - Mouse tidak merespon"
+];
+
+const rules = [
+ {rule:[1,2], hasil:"Monitor Rusak"},
+ {rule:[3,4,5,11,12], hasil:"Memori Rusak"},
+ {rule:[6,7,8,10,21,22], hasil:"HDD Rusak"},
+ {rule:[1,3,5,9,10,12,13], hasil:"VGA Rusak"},
+ {rule:[10,13,14], hasil:"Sound Card Rusak"},
+ {rule:[11,15], hasil:"OS Bermasalah"},
+ {rule:[7,12], hasil:"Aplikasi Rusak"},
+ {rule:[16,17], hasil:"PSU Rusak"},
+ {rule:[1,3,4,5], hasil:"Prosesor Rusak"},
+ {rule:[18,19], hasil:"Memory Kurang (Perlu Upgrade Memory)"},
+ {rule:[9,20], hasil:"Memory VGA Kurang (Perlu Upgrade VGA)"},
+ {rule:[19], hasil:"Clock Prosesor Tinggi"},
+ {rule:[21], hasil:"Kabel IDE Rusak"},
+ {rule:[5,23], hasil:"Kurang Daya PSU"},
+ {rule:[10], hasil:"Perangkat USB Rusak"},
+ {rule:[10,24], hasil:"Keyboard Rusak"},
+ {rule:[10,25], hasil:"Mouse Rusak"}
+];
+
+const container = document.getElementById("gejalaList");
+
+gejala.forEach((g,i)=>{
+  container.innerHTML += `<label><input type="checkbox" value="${i+1}">${g}</label>`;
+});
+
+function diagnosa(){
+  const checked = Array.from(document.querySelectorAll("input:checked"))
+    .map(e=>parseInt(e.value));
+
+  let hasil = "Tidak ditemukan";
+
+  const sortedRules = [...rules].sort((a,b)=> b.rule.length - a.rule.length);
+
+  for(let r of sortedRules){
+    if(r.rule.every(v=>checked.includes(v))){
+      hasil = r.hasil;
+      break;
+    }
+  }
+
+  const div = document.getElementById("hasil");
+  div.style.display = "block";
+  div.innerHTML = "Hasil: " + hasil;
+}
+
+function resetForm(){
+  document.querySelectorAll("input:checked").forEach(e=>e.checked=false);
+  const div = document.getElementById("hasil");
+  div.style.display = "none";
+  div.innerHTML = "";
+}
+</script>
+
+</body>
+</html>
